@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+/* ---------- Brand tokens (taken from the storefront & product palette) ---------- */
+:root {
+  --espresso: #1c120e; /* page base: the facade after dusk */
+  --mahogany: #4a2520; /* facade cladding */
+  --mahogany-deep: #2d1814;
+  --brass: #c29a5b; /* trim on the marble bed */
+  --brass-soft: #d9bd8a;
+  --linen: #ede6db; /* ivory upholstery */
+  --linen-dim: #cfc4b4;
+  --stone: #9c8f80; /* muted text on dark */
+  --cognac: #9a5b34;
+  --ink: #2a1c17; /* text on linen */
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@theme inline {
+  --color-espresso: var(--espresso);
+  --color-mahogany: var(--mahogany);
+  --color-mahogany-deep: var(--mahogany-deep);
+  --color-brass: var(--brass);
+  --color-brass-soft: var(--brass-soft);
+  --color-linen: var(--linen);
+  --color-linen-dim: var(--linen-dim);
+  --color-stone: var(--stone);
+  --color-cognac: var(--cognac);
+  --color-ink: var(--ink);
+
+  --font-display: var(--font-bodoni);
+  --font-sans: var(--font-instrument);
+}
+
+html {
+  background: var(--espresso);
+  color: var(--linen);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--brass);
+  color: var(--espresso);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* ---------- Type ---------- */
+.display {
+  font-family: var(--font-bodoni), "Didot", serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+}
+
+.eyebrow {
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  color: var(--brass);
+}
+
+/* ---------- Film grain: keeps flat dark areas from banding ---------- */
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-4%, 3%); }
+  40% { transform: translate(3%, -5%); }
+  60% { transform: translate(-2%, 6%); }
+  80% { transform: translate(5%, -2%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0 1.5rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  overflow: hidden;
+  isolation: isolate;
+  transition: color 0.5s var(--ease-out), border-color 0.5s var(--ease-out);
+}
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  transform: translateY(101%);
+  transition: transform 0.55s var(--ease-out);
+}
+.btn:hover::before {
+  transform: translateY(0);
+}
+
+.btn-brass {
+  background: var(--brass);
+  color: var(--espresso);
+}
+.btn-brass::before {
+  background: var(--linen);
+}
+
+.btn-ghost {
+  border: 1px solid color-mix(in oklab, var(--linen) 35%, transparent);
+  color: var(--linen);
+}
+.btn-ghost::before {
+  background: var(--linen);
+}
+.btn-ghost:hover {
+  color: var(--espresso);
+}
+
+.btn-ink {
+  background: var(--ink);
+  color: var(--linen);
+}
+.btn-ink::before {
+  background: var(--mahogany);
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .grain {
+    animation: none;
+  }
+}
