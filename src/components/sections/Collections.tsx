@@ -1,215 +1,171 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
-import { useGSAP } from "@gsap/react";
-import { collections } from "@/content/site";
+import { useRef, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from "motion/react";
+import { collections, type Collection } from "@/content/site";
 
-gsap.registerPlugin(ScrollTrigger, SplitText, useGSAP);
+/* Springs tuned to feel like a heavy print being handled, not a UI tween. */
+const TILT_SPRING = { stiffness: 140, damping: 18, mass: 0.9 };
+const SETTLE_SPRING = { stiffness: 90, damping: 24, mass: 1.2 };
 
-/** Category names drift sideways; scrolling speeds them up and leans them in the scroll direction. */
-function VelocityMarquee() {
-  const track = useRef<HTMLDivElement>(null);
+const withPhoto = collections.filter((c) => c.image);
+const withoutPhoto = collections.filter((c) => !c.image);
 
-  useEffect(() => {
-    const el = track.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let x = 0;
-    let boost = 0;
-    let dir = 1;
-    const skewTo = gsap.quickTo(el, "skewX", { duration: 0.6, ease: "power3.out" });
-    const st = ScrollTrigger.create({
-      trigger: el,
-      start: "top bottom",
-      end: "bottom top",
-      onUpdate: (self) => {
-        const v = self.getVelocity();
-        dir = self.direction;
-        boost = Math.min(Math.abs(v) / 120, 14);
-        skewTo(gsap.utils.clamp(-10, 10, v / -260));
-      },
-    });
-    const tick = (_t: number, dt: number) => {
-      boost *= 0.94;
-      if (Math.abs(boost) < 0.05) skewTo(0);
-      x -= (0.04 + boost * 0.02) * dt * dir;
-      const half = el.scrollWidth / 2;
-      if (x <= -half) x += half;
-      if (x > 0) x -= half;
-      gsap.set(el, { x });
-    };
-    gsap.ticker.add(tick);
-    return () => {
-      gsap.ticker.remove(tick);
-      st.kill();
-    };
-  }, []);
+/**
+ * A photo card that leans toward the pointer with spring inertia, with a light sheen
+ * that slides across the surface and the photo drifting a little inside its frame.
+ */
+function TiltCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  const reduced = useReducedMotion();
+  const px = useMotionValue(0.5);
+  const py = useMotionValue(0.5);
+  const rx = useSpring(useTransform(py, [0, 1], [5, -5]), TILT_SPRING);
+  const ry = useSpring(useTransform(px, [0, 1], [-7, 7]), TILT_SPRING);
+  const gx = useSpring(useTransform(px, [0, 1], [0, 100]), TILT_SPRING);
+  const gy = useSpring(useTransform(py, [0, 1], [0, 100]), TILT_SPRING);
+  const glareOpacity = useSpring(0, SETTLE_SPRING);
+  const glare = useMotionTemplate`radial-gradient(60% 70% at ${gx}% ${gy}%, rgba(255,244,226,0.28), rgba(255,244,226,0) 70%)`;
 
-  const names = collections.map((c) => c.name);
-  const row = (key: string) => (
-    <div key={key} className="flex shrink-0 items-center" aria-hidden={key === "b"}>
-      {names.map((n) => (
-        <span key={n} className="flex items-center">
-          <span className="display px-6 text-[clamp(3.5rem,9vw,8.5rem)] italic text-transparent [-webkit-text-stroke:1px_rgba(42,28,23,0.45)]">{n}</span>
-          <span className="h-3 w-3 rotate-45 bg-cognac/60" />
-        </span>
-      ))}
-    </div>
-  );
+  const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (reduced || e.pointerType !== "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    px.set((e.clientX - r.left) / r.width);
+    py.set((e.clientY - r.top) / r.height);
+    glareOpacity.set(1);
+  };
+  const onLeave = () => {
+    px.set(0.5);
+    py.set(0.5);
+    glareOpacity.set(0);
+  };
 
   return (
-    <div className="-mx-6 overflow-hidden py-6 md:-mx-12" aria-hidden="true">
-      <div ref={track} className="flex w-max will-change-transform">
-        {row("a")}
-        {row("b")}
-      </div>
+    <div className="h-full [perspective:1600px]" onPointerMove={onMove} onPointerLeave={onLeave}>
+      <motion.div style={{ rotateX: rx, rotateY: ry, transformStyle: "preserve-3d" }} className={`relative h-full ${className}`}>
+        {children}
+        <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 mix-blend-soft-light" style={{ background: glare, opacity: glareOpacity }} />
+      </motion.div>
     </div>
   );
 }
 
 /**
- * An index of categories. Hovering a row wipes it in mahogany and floats its photo beside
- * the pointer, tilted in 3D by how fast the pointer is moving.
+ * One card in the stack. While later cards slide over it, it sinks back:
+ * smaller, a touch darker and tipped away, the way a print settles into a pile.
  */
-export function Collections() {
-  const root = useRef<HTMLElement>(null);
-  const preview = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<number | null>(null);
-  const withImages = collections.filter((c) => c.image);
+function DeckCard({ c, i, total, progress }: { c: Collection; i: number; total: number; progress: MotionValue<number> }) {
+  const reduced = useReducedMotion();
+  const card = useRef<HTMLDivElement>(null);
 
-  useGSAP(
-    () => {
-      const split = SplitText.create("[data-col-title]", { type: "chars,words" });
-      gsap.set("[data-col-title]", { perspective: 700 });
-      gsap.from(split.chars, {
-        rotateX: -95,
-        yPercent: 60,
-        opacity: 0,
-        transformOrigin: "50% 100% -20px",
-        duration: 1.2,
-        ease: "expo.out",
-        stagger: 0.035,
-        scrollTrigger: { trigger: "[data-col-title]", start: "top 85%" },
-      });
-      gsap.from("[data-col-intro]", { y: 24, opacity: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: "[data-col-title]", start: "top 80%" } });
+  // this card's own entrance: the photo starts zoomed and settles as the card arrives
+  const { scrollYProgress: enter } = useScroll({ target: card, offset: ["start end", "start start"] });
+  const imgScale = useSpring(useTransform(enter, [0, 1], [1.25, 1]), SETTLE_SPRING);
 
-      // rows: the rule draws, then the name rises out of its mask
-      gsap.utils.toArray<HTMLElement>("[data-row]").forEach((row) => {
-        const tl = gsap.timeline({ scrollTrigger: { trigger: row, start: "top 92%" } });
-        tl.from(row.querySelector("[data-rule]"), { scaleX: 0, duration: 1.2, ease: "expo.out" })
-          .from(row.querySelector("[data-name]"), { yPercent: 110, duration: 1, ease: "expo.out" }, 0.1)
-          .from(row.querySelector("[data-note]"), { opacity: 0, x: 20, duration: 0.8, ease: "power3.out" }, 0.3);
-      });
-      return () => split.revert();
-    },
-    { scope: root },
-  );
-
-  useEffect(() => {
-    const el = preview.current;
-    if (!el || !window.matchMedia("(pointer: fine)").matches) return;
-    const xTo = gsap.quickTo(el, "x", { duration: 0.6, ease: "power3.out" });
-    const yTo = gsap.quickTo(el, "y", { duration: 0.6, ease: "power3.out" });
-    const rTo = gsap.quickTo(el, "rotationY", { duration: 0.8, ease: "power3.out" });
-    const sTo = gsap.quickTo(el, "rotationX", { duration: 0.8, ease: "power3.out" });
-    let lx = 0,
-      ly = 0;
-    const move = (e: PointerEvent) => {
-      xTo(e.clientX + 40);
-      yTo(e.clientY);
-      rTo(gsap.utils.clamp(-28, 28, (e.clientX - lx) * 0.9));
-      sTo(gsap.utils.clamp(-18, 18, -(e.clientY - ly) * 0.6));
-      lx = e.clientX;
-      ly = e.clientY;
-    };
-    window.addEventListener("pointermove", move);
-    return () => window.removeEventListener("pointermove", move);
-  }, []);
-
-  const activeImage = active != null ? collections[active].image : undefined;
+  // how far the stack has moved past this card
+  const start = i / total;
+  const sink = useTransform(progress, [start, 1], [0, 1], { clamp: true });
+  const scale = useSpring(useTransform(sink, [0, 1], [1, 1 - (total - i) * 0.045]), SETTLE_SPRING);
+  const tip = useSpring(useTransform(sink, [0, 1], [0, 6]), SETTLE_SPRING);
+  const shade = useTransform(sink, [0, 1], [0, 0.55]);
 
   return (
-    <section ref={root} id="collections" className="relative overflow-hidden bg-linen px-6 pt-28 pb-32 text-ink md:px-12 md:pt-40 md:pb-44">
-      <div className="mb-6 grid gap-6 md:grid-cols-[1fr_minmax(0,22rem)] md:items-end">
-        <h2 data-col-title className="display text-[clamp(3rem,8vw,7.5rem)]">
-          The collections
-        </h2>
-        <p data-col-intro className="text-ink/70">
-          Everything below is on the showroom floor today. Hover a category to see a piece from it.
-        </p>
-      </div>
+    <div ref={card} className="sticky top-0 flex h-svh items-center justify-center px-4 md:px-12" style={{ paddingTop: `calc(9vh + ${i * 14}px)` }}>
+      <motion.div
+        style={reduced ? undefined : { scale, rotateX: tip, transformOrigin: "50% 0%" }}
+        className="relative h-[74svh] w-full max-w-6xl [perspective:1600px]"
+      >
+        <TiltCard className="overflow-hidden rounded-[3px] bg-mahogany-deep shadow-[0_50px_100px_-30px_rgba(40,18,10,0.65)]">
+          <a href="#gallery" className="absolute inset-0 z-30" aria-label={`${c.name}: ${c.note}`} data-cursor-label="VIEW" />
+          <motion.div className="absolute inset-0" style={reduced ? undefined : { scale: imgScale }}>
+            <Image src={c.image!} alt={`${c.name} at BR Luxe`} fill sizes="(min-width: 1280px) 1152px, 100vw" className="object-cover" priority={i === 0} />
+          </motion.div>
+          {/* text scrim + copy */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-3 p-6 md:flex-row md:items-end md:justify-between md:p-10" style={{ transform: "translateZ(40px)" }}>
+            <div>
+              <h3 className="display text-[clamp(2.6rem,6.5vw,6rem)] text-linen">{c.name}</h3>
+              <p className="mt-2 max-w-sm text-linen/80">{c.note}</p>
+            </div>
+            <span className="text-sm text-linen/70">On the floor now</span>
+          </div>
+          {/* settles into the pile: darken */}
+          <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-espresso" style={{ opacity: reduced ? 0 : shade }} />
+        </TiltCard>
+      </motion.div>
+    </div>
+  );
+}
 
-      <VelocityMarquee />
+export function Collections() {
+  const deck = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: deck, offset: ["start start", "end end"] });
 
-      <ul className="mt-10" onPointerLeave={() => setActive(null)}>
-        {collections.map((c, i) => (
-          <li key={c.name} data-row className="relative">
-            <span data-rule className="absolute inset-x-0 top-0 h-px origin-left bg-ink/20" />
-            <a
-              href="#visit"
-              className="group relative flex items-center justify-between gap-6 overflow-hidden py-5 md:py-7"
-              data-cursor-label={c.image ? "VIEW" : undefined}
-              onPointerEnter={() => setActive(i)}
-              onFocus={() => setActive(i)}
-              onBlur={() => setActive(null)}
-            >
-              {/* mahogany wipe */}
-              <span className="absolute inset-0 origin-bottom scale-y-0 bg-mahogany transition-transform duration-[650ms] ease-[var(--ease-out)] group-hover:scale-y-100 group-focus-visible:scale-y-100" />
-              <span className="relative block transition-[transform,color] duration-700 ease-[var(--ease-out)] group-hover:translate-x-6 group-hover:text-linen group-focus-visible:text-linen md:group-hover:translate-x-10">
-                <span className="block overflow-hidden">
-                  <span data-name className="display block text-[clamp(2.1rem,5vw,4.6rem)]">
-                    {c.name}
-                  </span>
-                </span>
-              </span>
-              <span className="relative hidden pr-4 text-right text-sm text-ink/60 transition-[color,transform] duration-700 ease-[var(--ease-out)] group-hover:-translate-x-4 group-hover:text-linen/80 md:block">
-                <span data-note className="block">
-                  {c.note}
-                </span>
-              </span>
-            </a>
-            {/* touch screens: show the photo inline instead of the floating preview */}
-            {c.image && (
-              <div className="relative mb-6 aspect-[16/10] overflow-hidden rounded-sm md:hidden">
-                <Image src={c.image} alt={`${c.name} at BR Luxe`} fill sizes="100vw" className="object-cover" />
-              </div>
-            )}
-          </li>
-        ))}
-        <li aria-hidden="true" className="h-px bg-ink/20" />
-      </ul>
-
-      {/* floating preview (desktop) */}
-      <div ref={preview} aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-40 hidden md:block" style={{ perspective: "900px" }}>
-        <div
-          className="relative -mt-[130px] h-[260px] w-[360px] overflow-hidden rounded-sm shadow-[0_40px_80px_-20px_rgba(40,20,10,0.55)] transition-[opacity,transform] duration-500 ease-[var(--ease-out)]"
-          style={{ opacity: activeImage ? 1 : 0, transform: activeImage ? "scale(1)" : "scale(0.85)" }}
-        >
-          {withImages.map((c) => {
-            const on = activeImage === c.image;
-            return (
-              <div
-                key={c.name}
-                className="absolute inset-0 transition-[clip-path] duration-700 ease-[var(--ease-out)]"
-                style={{ clipPath: on ? "inset(0% 0% 0% 0%)" : "inset(0% 0% 100% 0%)", zIndex: on ? 2 : 1 }}
-              >
-                <Image
-                  src={c.image!}
-                  alt=""
-                  fill
-                  sizes="360px"
-                  className="object-cover transition-transform duration-1000 ease-[var(--ease-out)]"
-                  style={{ transform: on ? "scale(1)" : "scale(1.2)" }}
-                />
-              </div>
-            );
-          })}
+  return (
+    <section id="collections" className="relative bg-linen text-ink">
+      <div className="px-6 pt-28 md:px-12 md:pt-40">
+        <div className="grid gap-6 md:grid-cols-[1fr_minmax(0,22rem)] md:items-end">
+          <motion.h2
+            className="display text-[clamp(3rem,8vw,7.5rem)]"
+            initial={{ opacity: 0, y: 60, filter: "blur(8px)" }}
+            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            viewport={{ once: true, margin: "-15% 0px" }}
+            transition={{ type: "spring", stiffness: 60, damping: 20, mass: 1.1 }}
+          >
+            The collections
+          </motion.h2>
+          <motion.p
+            className="text-ink/70"
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-15% 0px" }}
+            transition={{ type: "spring", stiffness: 60, damping: 20, delay: 0.15 }}
+          >
+            Everything here is on the showroom floor today. Scroll through the stack, or point at a photo to look closer.
+          </motion.p>
         </div>
       </div>
+
+      {/* the deck: one sticky card per category */}
+      <div ref={deck} className="relative" style={{ height: `${withPhoto.length * 100}svh` }}>
+        {withPhoto.map((c, i) => (
+          <DeckCard key={c.name} c={c} i={i} total={withPhoto.length} progress={scrollYProgress} />
+        ))}
+      </div>
+
+      {/* categories without photos yet */}
+      {withoutPhoto.length > 0 && (
+        <div className="px-4 pb-28 pt-10 md:px-12 md:pb-40">
+          <motion.div
+            className="mx-auto grid max-w-6xl gap-px overflow-hidden rounded-[3px] bg-ink/15 md:grid-cols-[1.2fr_repeat(2,1fr)]"
+            initial={{ opacity: 0, y: 80, rotateX: 8 }}
+            whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+            viewport={{ once: true, margin: "-10% 0px" }}
+            transition={{ type: "spring", stiffness: 55, damping: 18, mass: 1.2 }}
+            style={{ transformPerspective: 1400 }}
+          >
+            <div className="bg-mahogany p-8 text-linen md:p-10">
+              <p className="display text-3xl md:text-4xl">Also on the floor</p>
+              <p className="mt-3 text-linen/70">Best judged in person, so we keep them for your visit.</p>
+            </div>
+            {withoutPhoto.map((c) => (
+              <a key={c.name} href="#visit" className="group bg-linen p-8 transition-colors duration-500 hover:bg-[#e4dbcd] md:p-10">
+                <p className="display text-3xl transition-transform duration-700 ease-[var(--ease-out)] group-hover:translate-x-2 md:text-4xl">{c.name}</p>
+                <p className="mt-3 text-sm text-ink/65">{c.note}</p>
+              </a>
+            ))}
+          </motion.div>
+        </div>
+      )}
     </section>
   );
 }
