@@ -122,15 +122,22 @@ function Ground({ low }: { low: boolean }) {
  * instead of re-rendering every caster every frame.
  */
 function Ready() {
-  const gl = useThree((s) => s.gl);
+  const { gl, scene, camera } = useThree();
   useEffect(() => {
     gl.shadowMap.autoUpdate = false;
     gl.shadowMap.needsUpdate = true;
-    let id = requestAnimationFrame(() => {
-      id = requestAnimationFrame(() => app.set({ heroReady: true }));
-    });
-    return () => cancelAnimationFrame(id);
-  }, [gl]);
+    let alive = true;
+    // Compile every material's shader now, behind the loader, instead of on the first visible frame.
+    gl.compileAsync(scene, camera)
+      .catch(() => undefined)
+      .then(() => {
+        if (!alive) return;
+        requestAnimationFrame(() => requestAnimationFrame(() => app.set({ heroReady: true })));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [gl, scene, camera]);
   return null;
 }
 

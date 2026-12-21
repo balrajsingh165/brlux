@@ -8,6 +8,7 @@ import { useGSAP } from "@gsap/react";
 import { app, scroll, useApp } from "@/lib/store";
 import { BROWSE_FROM } from "@/components/three/storefront/browse";
 import { ShowroomPanel } from "./ShowroomPanel";
+import { flyIntoShowroom } from "@/lib/tour";
 import { useInView, useLowPower, usePrefersReducedMotion } from "@/lib/hooks";
 import { showroomPieces, site } from "@/content/site";
 
@@ -104,9 +105,9 @@ export function Hero() {
               Sofas, beds and dining sets from abroad, set out on one showroom floor so you can sit on them before you choose.
             </p>
             <div data-hero="sub" className="invisible flex flex-wrap gap-3">
-              <a href="#collections" className="btn btn-brass" data-cursor="hover">
-                See the collections
-              </a>
+              <button type="button" onClick={() => flyIntoShowroom(5.5)} className="btn btn-brass" data-cursor="hover">
+                Walk inside
+              </button>
               <a href="#visit" className="btn btn-ghost" data-cursor="hover">
                 Plan a visit
               </a>

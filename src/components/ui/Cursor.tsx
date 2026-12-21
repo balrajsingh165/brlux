@@ -32,8 +32,9 @@ export function Cursor() {
     const over = (e: PointerEvent) => {
       const t = (e.target as HTMLElement).closest("a, button, [data-cursor]");
       const label = (e.target as HTMLElement).closest<HTMLElement>("[data-cursor-label]")?.dataset.cursorLabel;
-      gsap.to(r, { scale: t ? (label ? 2.6 : 1.8) : 1, duration: 0.4, ease: "power3.out" });
+      gsap.to(r, { scale: t ? (label ? 2.2 : 1.6) : 1, duration: 0.4, ease: "power3.out" });
       r.dataset.label = label ?? "";
+      r.classList.toggle("is-label", !!label);
       gsap.to(d, { scale: t ? 0 : 1, duration: 0.3 });
     };
     window.addEventListener("pointermove", move);
@@ -49,7 +50,7 @@ export function Cursor() {
       <div
         ref={ring}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-[90] -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full border border-brass/70 opacity-0 mix-blend-difference after:text-[6px] after:tracking-wide after:text-linen after:content-[attr(data-label)]"
+        className="pointer-events-none fixed left-0 top-0 z-[90] -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full border border-brass opacity-0 transition-colors duration-300 after:text-[5.5px] after:font-medium after:tracking-[0.12em] after:text-espresso after:content-[attr(data-label)] [&.is-label]:border-transparent [&.is-label]:bg-brass"
       />
       <div ref={dot} aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-[90] -ml-[3px] -mt-[3px] h-1.5 w-1.5 rounded-full bg-brass opacity-0" />
     </>
