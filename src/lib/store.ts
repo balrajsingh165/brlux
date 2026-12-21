@@ -19,9 +19,11 @@ type AppState = {
   heroReady: boolean; // the storefront scene has finished loading
   introDone: boolean; // the preloader has left the screen
   introStartedAt: number | null; // performance.now() when lights start turning on
+  piece: string | null; // showroom piece under the pointer (id from showroomPieces)
 };
 
-let state: AppState = { heroReady: false, introDone: false, introStartedAt: null };
+let state: AppState = { heroReady: false, introDone: false, introStartedAt: null, piece: null };
+const serverState: AppState = { ...state };
 const listeners = new Set<() => void>();
 
 export const app = {
@@ -40,6 +42,6 @@ export function useApp<T>(select: (s: AppState) => T): T {
   return useSyncExternalStore(
     app.subscribe,
     () => select(state),
-    () => select({ heroReady: false, introDone: false, introStartedAt: null }),
+    () => select(serverState),
   );
 }

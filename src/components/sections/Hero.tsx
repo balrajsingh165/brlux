@@ -5,9 +5,11 @@ import { useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { scroll, useApp } from "@/lib/store";
+import { app, scroll, useApp } from "@/lib/store";
+import { BROWSE_FROM } from "@/components/three/storefront/browse";
+import { ShowroomPanel } from "./ShowroomPanel";
 import { useInView, useLowPower, usePrefersReducedMotion } from "@/lib/hooks";
-import { site } from "@/content/site";
+import { showroomPieces, site } from "@/content/site";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -32,6 +34,11 @@ export function Hero() {
         end: "bottom bottom",
         onUpdate: (self) => {
           scroll.hero = self.progress;
+          // open on the first piece when stepping inside; clear when walking back out
+          const inside = self.progress > BROWSE_FROM;
+          const piece = app.get().piece;
+          if (inside && !piece) app.set({ piece: showroomPieces[0].id });
+          if (!inside && piece) app.set({ piece: null });
         },
       });
 
@@ -39,12 +46,15 @@ export function Hero() {
         defaults: { ease: "none" },
         scrollTrigger: { trigger: root.current, start: "top top", end: "bottom bottom", scrub: true },
       });
-      tl.to("[data-hero='intro']", { autoAlpha: 0, y: -60, duration: 0.14 }, 0.06)
-        .fromTo("[data-hero='ch1']", { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.08 }, 0.28)
-        .to("[data-hero='ch1']", { autoAlpha: 0, y: -40, duration: 0.08 }, 0.48)
-        .fromTo("[data-hero='ch2']", { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.08 }, 0.66)
-        .to("[data-hero='ch2']", { autoAlpha: 0, duration: 0.06 }, 0.86)
-        .to("[data-hero='fade']", { autoAlpha: 1, duration: 0.1 }, 0.9)
+      // positions are hero progress (the timeline is exactly 1 long)
+      tl.to("[data-hero='intro']", { autoAlpha: 0, y: -60, duration: 0.11 }, 0.05)
+        .fromTo("[data-hero='ch1']", { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.06 }, 0.22)
+        .to("[data-hero='ch1']", { autoAlpha: 0, y: -40, duration: 0.06 }, 0.36)
+        .fromTo("[data-hero='ch2']", { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.05 }, 0.5)
+        .to("[data-hero='ch2']", { autoAlpha: 0, y: -30, duration: 0.04 }, 0.62)
+        .fromTo("[data-hero='browse']", { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.04 }, BROWSE_FROM - 0.01)
+        .to("[data-hero='browse']", { autoAlpha: 0, duration: 0.025 }, 0.975)
+        .to("[data-hero='fade']", { autoAlpha: 1, duration: 0.025 }, 0.975)
         .to("[data-hero='hint']", { autoAlpha: 0, duration: 0.04 }, 0.02);
     },
     { scope: root },
@@ -65,7 +75,7 @@ export function Hero() {
   );
 
   return (
-    <section ref={root} id="top" className="relative h-[480vh]" aria-label="BR Luxe Furniture showroom">
+    <section ref={root} id="top" className="relative h-[720vh]" aria-label="BR Luxe Furniture showroom">
       <div ref={stage} className="sticky top-0 h-svh w-full overflow-hidden">
         <div className="absolute inset-0" aria-hidden="true">
           <StorefrontScene active={inView} low={low} reduced={reduced} />
@@ -116,14 +126,16 @@ export function Hero() {
         {/* chapter 2: through the glass */}
         <div data-hero="ch2" className="invisible absolute bottom-16 right-6 max-w-sm text-right md:right-12">
           <p className="eyebrow">Step inside</p>
-          <h2 className="display mt-3 text-[clamp(2.2rem,4.4vw,4rem)]">Two floors of rooms.</h2>
-          <p className="mt-4 text-linen/75">Living, bedroom and dining, arranged the way they would sit in your home.</p>
+          <h2 className="display mt-3 text-[clamp(2.2rem,4.4vw,4rem)]">Walk the floor.</h2>
+          <p className="mt-4 text-linen/75">Sofas at the front, beds behind. Point at any piece to see what it is.</p>
         </div>
 
         <div data-hero="hint" className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-xs text-linen/60 md:flex">
           <span>Scroll to walk up</span>
           <span className="block h-10 w-px origin-top animate-pulse bg-linen/50" />
         </div>
+
+        <ShowroomPanel />
 
         <div data-hero="fade" className="pointer-events-none invisible absolute inset-0 bg-espresso" />
       </div>

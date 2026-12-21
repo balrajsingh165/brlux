@@ -104,3 +104,73 @@ export const materials = [
   { name: "Walnut", note: "Solid arms, plinths and table bases" },
   { name: "Bouclé", note: "A looped wool weave that softens a room" },
 ] as const;
+
+/**
+ * Pieces placed inside the 3D showroom at the end of the hero scroll.
+ * `position` is in metres on the ground floor (x across the glass, z into the room).
+ */
+export type ShowroomPiece = {
+  id: string;
+  name: string;
+  note: string;
+  details: string;
+  image: string;
+  model:
+    | { type: "sofa"; weave: "leather" | "boucle" | "velvet"; color: string; accent: string; wood: string }
+    | { type: "bed"; frame: string; frameWeave: "leather" | "boucle" | "velvet"; panel: "marble" | "leather"; wood: string };
+  position: [number, number];
+  rotation: number;
+};
+
+export const showroomPieces: ShowroomPiece[] = [
+  {
+    id: "ivory-cognac",
+    name: "Ivory & cognac sofa",
+    note: "Bouclé seats in a cognac shell",
+    details: "Rounded bouclé cushions held in a cognac leather and wood frame, on slim metal legs.",
+    image: "/images/sofa-ivory-cognac.webp",
+    model: { type: "sofa", weave: "boucle", color: "#e8e0d2", accent: "#a5643a", wood: "#8a4f2c" },
+    position: [-2.9, -4.3],
+    rotation: 0.32,
+  },
+  {
+    id: "emerald",
+    name: "Emerald tufted sofa",
+    note: "Deep green leather, walnut band",
+    details: "Channel-stitched green leather with a tufted outer back, wrapped in a walnut band.",
+    image: "/images/sofa-emerald-tufted.webp",
+    model: { type: "sofa", weave: "leather", color: "#1f3d38", accent: "#d9c9a8", wood: "#4a2c1c" },
+    position: [-0.3, -4.7],
+    rotation: 0,
+  },
+  {
+    id: "terracotta",
+    name: "Terracotta set",
+    note: "Three-seater with framed armchairs",
+    details: "A terracotta three-seater with stitched piping, sold with a pair of ivory framed armchairs.",
+    image: "/images/sofa-terracotta-set.webp",
+    model: { type: "sofa", weave: "velvet", color: "#a24a31", accent: "#e9dfcf", wood: "#6a5546" },
+    position: [2.3, -4.3],
+    rotation: -0.32,
+  },
+  {
+    id: "rosso-bed",
+    name: "Rosso marble bed",
+    note: "Linen headboard cut with red marble",
+    details: "A wide linen headboard inlaid with red marble and a brass line, with matching marble nightstands.",
+    image: "/images/bed-rosso-marble.webp",
+    model: { type: "bed", frame: "#d6cec2", frameWeave: "velvet", panel: "marble", wood: "#4a2c1c" },
+    position: [-2.2, -7.6],
+    rotation: 0,
+  },
+  {
+    id: "walnut-bed",
+    name: "Walnut storage bed",
+    note: "Leather headboard, storage base",
+    details: "A mocha leather headboard over a walnut storage base, with drum nightstands topped in brass.",
+    image: "/images/bed-walnut-storage.webp",
+    model: { type: "bed", frame: "#5a3a2c", frameWeave: "leather", panel: "leather", wood: "#6b4029" },
+    position: [1.6, -7.6],
+    rotation: 0,
+  },
+];

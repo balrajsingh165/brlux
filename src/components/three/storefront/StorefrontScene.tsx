@@ -10,28 +10,38 @@ import { Storefront } from "./Storefront";
 import { makePavingTextures } from "../textures";
 import { app, scroll } from "@/lib/store";
 
-/* Camera path: street → up the facade → logo → down to the glass → inside. */
-const PATH = {
-  pos: [
-    [0.6, 3.0, 27],
-    [4.2, 8.5, 17.5],
-    [-0.6, 13.2, 8.6],
-    [-3.6, 7.0, 9.5],
-    [-1.6, 4.3, 1.6],
-  ],
-  look: [
-    [-0.3, 8.6, 0],
-    [0.3, 11.6, 0],
-    [0.8, 13.3, 0],
-    [-0.6, 5.6, -1],
-    [-0.6, 4.1, -6],
-  ],
-};
+/*
+ * Camera keyframes. `t` is hero scroll progress (0..1) at which the camera reaches that point.
+ * street → up the facade → logo → down to the canopy → glass → inside → walk past the pieces.
+ */
+const KEYS: { t: number; pos: [number, number, number]; look: [number, number, number] }[] = [
+  { t: 0.0, pos: [0.6, 3.0, 27], look: [-0.3, 8.6, 0] },
+  { t: 0.15, pos: [4.2, 8.5, 17.5], look: [0.3, 11.6, 0] },
+  { t: 0.3, pos: [-0.6, 13.2, 8.6], look: [0.8, 13.3, 0] },
+  { t: 0.43, pos: [-3.6, 7.0, 9.5], look: [-0.6, 5.6, -1] },
+  { t: 0.54, pos: [-1.3, 4.3, 2.8], look: [-1.3, 4.0, -4] },
+  { t: 0.62, pos: [-1.3, 4.25, -1.0], look: [-1.6, 3.4, -5] },
+  { t: 0.7, pos: [-2.5, 4.2, -1.6], look: [-2.8, 3.25, -5] },
+  { t: 0.85, pos: [-0.3, 4.25, -1.9], look: [-0.3, 3.2, -6.5] },
+  { t: 1.0, pos: [1.9, 4.2, -1.7], look: [2.1, 3.2, -5.6] },
+];
+
+/** Map hero progress to the curve parameter so each keyframe lands exactly at its `t`. */
+function curveParam(p: number) {
+  const n = KEYS.length - 1;
+  for (let i = 0; i < n; i++) {
+    if (p <= KEYS[i + 1].t) {
+      const f = (p - KEYS[i].t) / (KEYS[i + 1].t - KEYS[i].t);
+      return (i + THREE.MathUtils.clamp(f, 0, 1)) / n;
+    }
+  }
+  return 1;
+}
 
 function CameraRig({ reduced }: { reduced: boolean }) {
   const { camera, size } = useThree();
-  const posCurve = useMemo(() => new THREE.CatmullRomCurve3(PATH.pos.map((p) => new THREE.Vector3(...p)), false, "centripetal"), []);
-  const lookCurve = useMemo(() => new THREE.CatmullRomCurve3(PATH.look.map((p) => new THREE.Vector3(...p)), false, "centripetal"), []);
+  const posCurve = useMemo(() => new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k.pos)), false, "centripetal"), []);
+  const lookCurve = useMemo(() => new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k.look)), false, "centripetal"), []);
   const t = useRef(0);
   const look = useRef(new THREE.Vector3());
   const tmp = useMemo(() => new THREE.Vector3(), []);
@@ -40,22 +50,26 @@ function CameraRig({ reduced }: { reduced: boolean }) {
   useFrame((_, dt) => {
     const target = scroll.hero;
     t.current = reduced ? target : THREE.MathUtils.damp(t.current, target, 3.2, dt);
+    const u = curveParam(t.current);
 
-    // Narrow (portrait) screens step back so the facade still fits.
+    posCurve.getPoint(u, tmp);
+    const lookAt = lookCurve.getPoint(u, look.current);
+
+    // Narrow (portrait) screens step back outside so the facade still fits; no pull once inside.
     const aspect = size.width / size.height;
-    const pull = THREE.MathUtils.clamp(1.15 / aspect, 1, 1.9) * (1 - t.current * 0.6) + t.current * 0.6;
-
-    posCurve.getPointAt(t.current, tmp);
-    const lookAt = lookCurve.getPointAt(t.current, look.current);
+    const outside = 1 - THREE.MathUtils.smoothstep(t.current, 0.42, 0.56);
+    const pull = 1 + (THREE.MathUtils.clamp(1.15 / aspect, 1, 1.9) - 1) * outside;
     tmp.sub(lookAt).multiplyScalar(pull).add(lookAt);
 
-    // slight drift with the pointer, fading out as we get close
+    // pointer drift: wide outside, a gentle head-turn inside
     if (!reduced) {
       mouse.current.x = THREE.MathUtils.damp(mouse.current.x, scroll.pointer.x, 2.5, dt);
       mouse.current.y = THREE.MathUtils.damp(mouse.current.y, scroll.pointer.y, 2.5, dt);
-      const k = 1 - t.current * 0.7;
+      const k = 0.15 + 0.85 * outside;
       tmp.x += mouse.current.x * 1.4 * k;
       tmp.y += mouse.current.y * 0.7 * k;
+      lookAt.x += mouse.current.x * 0.8 * (1 - outside);
+      lookAt.y += mouse.current.y * 0.3 * (1 - outside);
     }
     camera.position.copy(tmp);
     camera.lookAt(lookAt);

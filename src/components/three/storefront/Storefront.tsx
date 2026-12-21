@@ -6,6 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import { RoundedBox, Text } from "@react-three/drei";
 import { makeGraniteTexture, makeJaliTextures, makeGlowTexture } from "../textures";
 import { LIGHT_CUES, lightLevel } from "./lights";
+import { ShowroomPieces } from "./ShowroomPieces";
 
 const FONT = "/fonts/bodoni-moda-latin-700-normal.woff";
 const FONT_SEMI = "/fonts/bodoni-moda-latin-600-normal.woff";
@@ -201,12 +202,11 @@ function MiniSofa({ position, rotation = 0, color = "#d8ccb8", wood = "#4a2c1c" 
 
 function Interior() {
   const ceilingDots = useLit({ color: "#fff", emissive: "#ffe2b8", peak: 6, cue: LIGHT_CUES.interior, flicker: true });
-  const pendant = useLit({ color: "#f3e2c4", emissive: "#ffcf8f", peak: 4, cue: LIGHT_CUES.interior + 0.3 });
   const l1 = useRef<THREE.PointLight>(null);
   const l2 = useRef<THREE.PointLight>(null);
   useFrame(() => {
     const v = lightLevel(LIGHT_CUES.interior, 1.2);
-    if (l1.current) l1.current.intensity = 24 * v;
+    if (l1.current) l1.current.intensity = 42 * v;
     if (l2.current) l2.current.intensity = 16 * v;
   });
 
@@ -243,30 +243,12 @@ function Interior() {
           </mesh>
         )),
       )}
-      {/* pendants over the lounge */}
-      {[-2.2, -1.6, -1.0].map((x, i) => (
-        <group key={x} position={[x, 5.5, -2.4 - i * 0.3]}>
-          <mesh position={[0, -0.45 - i * 0.15, 0]}>
-            <cylinderGeometry args={[0.005, 0.005, 0.9, 4]} />
-            <meshStandardMaterial color="#222" />
-          </mesh>
-          <mesh position={[0, -0.95 - i * 0.3, 0]}>
-            <sphereGeometry args={[0.16, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <primitive object={pendant} attach="material" />
-          </mesh>
-        </group>
-      ))}
-      {/* furniture */}
-      <MiniSofa position={[-2.4, 2.62, -2.6]} color="#7a5040" />
-      <MiniSofa position={[0.6, 2.62, -3.2]} rotation={-0.35} color="#d9cdb9" />
-      <MiniSofa position={[2.4, 2.62, -6.2]} rotation={0.3} color="#8a5a3c" />
-      <mesh position={[-0.9, 2.85, -2.2]}>
-        <cylinderGeometry args={[0.55, 0.55, 0.06, 40]} />
-        <meshStandardMaterial color="#3a3432" roughness={0.15} metalness={0.2} />
-      </mesh>
+      {/* ground floor: the browsable pieces */}
+      <ShowroomPieces />
+      {/* mezzanine (seen from the street) */}
       <MiniSofa position={[-1.6, 6.14, -3.5]} color="#e3d7c5" />
       <MiniSofa position={[1.8, 6.14, -4.0]} rotation={-0.25} color="#6e4a39" />
-      <pointLight ref={l1} position={[-1.5, 5, -2.5]} color="#ffcf9a" distance={12} decay={2} />
+      <pointLight ref={l1} position={[-0.3, 5.25, -5.2]} color="#ffd6a6" distance={16} decay={2} />
       <pointLight ref={l2} position={[0.5, 7.9, -4]} color="#ffd8a8" distance={12} decay={2} />
     </group>
   );
