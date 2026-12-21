@@ -139,7 +139,7 @@ function Ribbon({ onActive }: { onActive: (i: number) => void }) {
 export default function GalleryScene({ active, onActive }: { active: boolean; onActive: (i: number) => void }) {
   return (
     <Canvas
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
       frameloop={active ? "always" : "never"}
       camera={{ position: [0, 0, 6.2], fov: 38 }}
       gl={{ antialias: true, alpha: true }}

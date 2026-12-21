@@ -1,5 +1,15 @@
 import * as THREE from "three";
 
+/**
+ * Textures are generated once per page and shared between canvases.
+ * (Generating them is the slow part; the GPU upload is cheap.)
+ */
+const cache = new Map<string, unknown>();
+function memo<T>(key: string, make: () => T): T {
+  if (!cache.has(key)) cache.set(key, make());
+  return cache.get(key) as T;
+}
+
 /* Small deterministic helpers so textures look identical on every load. */
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -77,7 +87,11 @@ const smooth = (a: number, b: number, x: number) => {
  * so the screen can glow from behind after dusk.
  */
 export function makeJaliTextures(aspect: number, logoRect: { x0: number; x1: number; y0: number; y1: number }) {
-  const W = 2048;
+  return memo(`jali${aspect}`, () => buildJali(aspect, logoRect));
+}
+
+function buildJali(aspect: number, logoRect: { x0: number; x1: number; y0: number; y1: number }) {
+  const W = 1280;
   const H = Math.round(W / aspect);
   const [mc, m] = canvas(W, H);
   const [ec, e] = canvas(W, H);
@@ -86,7 +100,7 @@ export function makeJaliTextures(aspect: number, logoRect: { x0: number; x1: num
   e.fillStyle = "#000";
   e.fillRect(0, 0, W, H);
 
-  const s = 34; // triangle side in px
+  const s = 21; // triangle side in px
   const h = (s * Math.sqrt(3)) / 2;
   const n = valueNoise(7);
   m.fillStyle = "#efe7da";
@@ -134,7 +148,11 @@ export function makeJaliTextures(aspect: number, logoRect: { x0: number; x1: num
 
 /** Pink clay pavers in a running bond, as in front of the showroom. */
 export function makePavingTextures() {
-  const W = 1024;
+  return memo("paving", buildPaving);
+}
+
+function buildPaving() {
+  const W = 512;
   const [c, g] = canvas(W, W);
   const [rc, rg] = canvas(W, W);
   const r = rng(3);
@@ -142,9 +160,9 @@ export function makePavingTextures() {
   g.fillRect(0, 0, W, W);
   rg.fillStyle = "#fff";
   rg.fillRect(0, 0, W, W);
-  const bw = 128,
-    bh = 64,
-    gap = 4;
+  const bw = 64,
+    bh = 32,
+    gap = 2;
   for (let y = 0; y < W; y += bh) {
     const off = (y / bh) % 2 ? bw / 2 : 0;
     for (let x = -bw; x < W + bw; x += bw) {
@@ -158,24 +176,28 @@ export function makePavingTextures() {
     }
   }
   // dust & wear
-  for (let i = 0; i < 9000; i++) {
+  for (let i = 0; i < 3000; i++) {
     g.fillStyle = `rgba(${r() > 0.5 ? "40,30,28" : "230,210,200"},${r() * 0.08})`;
-    g.fillRect(r() * W, r() * W, 2 + r() * 3, 2 + r() * 3);
+    g.fillRect(r() * W, r() * W, 1 + r() * 2, 1 + r() * 2);
   }
   return { map: tex(c, true, [10, 10]), roughness: tex(rc, false, [10, 10]) };
 }
 
 /** Speckled grey granite for the stair treads. */
 export function makeGraniteTexture() {
-  const W = 512;
+  return memo("granite", buildGranite);
+}
+
+function buildGranite() {
+  const W = 256;
   const [c, g] = canvas(W, W);
   const r = rng(11);
   g.fillStyle = "#8d8f93";
   g.fillRect(0, 0, W, W);
-  for (let i = 0; i < 26000; i++) {
+  for (let i = 0; i < 7000; i++) {
     const t = r();
     g.fillStyle = t > 0.7 ? "#2b2c30" : t > 0.35 ? "#c9cacd" : "#5f6166";
-    const s = 1 + r() * 3;
+    const s = 1 + r() * 1.5;
     g.fillRect(r() * W, r() * W, s, s);
   }
   return tex(c, true, [3, 1]);
@@ -183,7 +205,11 @@ export function makeGraniteTexture() {
 
 /** Rosso marble: oxblood stone with soft white veins. */
 export function makeMarbleTexture(seed = 5, base = "#5a1d19", vein = "rgba(240,225,215,") {
-  const W = 1024;
+  return memo(`marble${seed}${base}`, () => buildMarble(seed, base, vein));
+}
+
+function buildMarble(seed: number, base: string, vein: string) {
+  const W = 512;
   const [c, g] = canvas(W, W);
   const img = g.createImageData(W, W);
   const n = valueNoise(seed);
@@ -192,10 +218,10 @@ export function makeMarbleTexture(seed = 5, base = "#5a1d19", vein = "rgba(240,2
     for (let x = 0; x < W; x++) {
       const u = x / W,
         v = y / W;
-      const t = fbm(n, u * 4, v * 4, 6);
+      const t = fbm(n, u * 4, v * 4, 4);
       const veinV = Math.abs(Math.sin((u * 3 + v * 5 + t * 6) * Math.PI));
       const veinMask = Math.pow(1 - veinV, 14) * 0.9 + Math.pow(1 - veinV, 60) * 0.6;
-      const cloud = 0.75 + 0.5 * fbm(n, u * 12 + 9, v * 12, 4);
+      const cloud = 0.75 + 0.5 * fbm(n, u * 12 + 9, v * 12, 2);
       const i = (y * W + x) * 4;
       img.data[i] = Math.min(255, b.r * 255 * cloud + veinMask * 200);
       img.data[i + 1] = Math.min(255, b.g * 255 * cloud + veinMask * 185);
@@ -206,7 +232,7 @@ export function makeMarbleTexture(seed = 5, base = "#5a1d19", vein = "rgba(240,2
   g.putImageData(img, 0, 0);
   // fine crystalline speckle
   const r = rng(seed + 1);
-  for (let i = 0; i < 4000; i++) {
+  for (let i = 0; i < 1200; i++) {
     g.fillStyle = `${vein}${r() * 0.25})`;
     g.fillRect(r() * W, r() * W, 1, 1);
   }
@@ -215,7 +241,11 @@ export function makeMarbleTexture(seed = 5, base = "#5a1d19", vein = "rgba(240,2
 
 /** Straight-grain walnut. */
 export function makeWoodTexture(seed = 9) {
-  const W = 1024;
+  return memo(`wood${seed}`, () => buildWood(seed));
+}
+
+function buildWood(seed: number) {
+  const W = 512;
   const [c, g] = canvas(W, W);
   const img = g.createImageData(W, W);
   const n = valueNoise(seed);
@@ -223,7 +253,7 @@ export function makeWoodTexture(seed = 9) {
     for (let x = 0; x < W; x++) {
       const u = x / W,
         v = y / W;
-      const warp = fbm(n, u * 2, v * 8, 4) * 3;
+      const warp = fbm(n, u * 2, v * 8, 3) * 3;
       const ring = 0.5 + 0.5 * Math.sin((v * 40 + warp * 4) * Math.PI);
       const fine = fbm(n, u * 60, v * 3, 2);
       const l = 0.55 + ring * 0.3 + fine * 0.25;
@@ -241,17 +271,21 @@ export function makeWoodTexture(seed = 9) {
 
 /** Height map for upholstery. `kind` changes the weave. */
 export function makeFabricBump(kind: "leather" | "boucle" | "velvet") {
-  const W = 512;
+  return memo(`bump${kind}`, () => buildBump(kind));
+}
+
+function buildBump(kind: "leather" | "boucle" | "velvet") {
+  const W = 256;
   const [c, g] = canvas(W, W);
   const r = rng(kind === "boucle" ? 21 : kind === "velvet" ? 22 : 23);
   g.fillStyle = "#808080";
   g.fillRect(0, 0, W, W);
   if (kind === "boucle") {
     // dense little loops
-    for (let i = 0; i < 9000; i++) {
+    for (let i = 0; i < 2600; i++) {
       const x = r() * W,
         y = r() * W,
-        rad = 2 + r() * 4;
+        rad = 1 + r() * 2.5;
       g.strokeStyle = `rgba(${r() > 0.5 ? 255 : 0},${r() > 0.5 ? 255 : 0},${r() > 0.5 ? 255 : 0},0.35)`;
       g.lineWidth = 1.5 + r();
       g.beginPath();
@@ -263,14 +297,14 @@ export function makeFabricBump(kind: "leather" | "boucle" | "velvet") {
     const img = g.getImageData(0, 0, W, W);
     for (let y = 0; y < W; y++)
       for (let x = 0; x < W; x++) {
-        const cell = fbm(n, x / 9, y / 9, 3);
+        const cell = fbm(n, x / 4.5, y / 4.5, 3);
         const v = 128 + (Math.pow(cell, 2.2) - 0.25) * 160;
         const i = (y * W + x) * 4;
         img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
       }
     g.putImageData(img, 0, 0);
   } else {
-    for (let i = 0; i < 30000; i++) {
+    for (let i = 0; i < 8000; i++) {
       const v = 100 + r() * 60;
       g.fillStyle = `rgb(${v},${v},${v})`;
       g.fillRect(r() * W, r() * W, 1, 2);
@@ -281,6 +315,10 @@ export function makeFabricBump(kind: "leather" | "boucle" | "velvet") {
 
 /** Soft radial glow sprite (used for downlight halos). */
 export function makeGlowTexture() {
+  return memo("glow", buildGlow);
+}
+
+function buildGlow() {
   const [c, g] = canvas(128, 128);
   const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   grd.addColorStop(0, "rgba(255,240,215,1)");

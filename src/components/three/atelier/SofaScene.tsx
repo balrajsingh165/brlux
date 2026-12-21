@@ -112,13 +112,13 @@ export default function SofaScene({ finish, wood, active, interactive }: { finis
   return (
     <Canvas
       shadows
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
       frameloop={active ? "always" : "never"}
       camera={{ position: [2.7, 1.25, 3.4], fov: 30 }}
       gl={{ antialias: true, alpha: true }}
     >
       <ambientLight intensity={0.15} />
-      <spotLight position={[3, 5, 3]} angle={0.4} penumbra={1} intensity={60} color="#ffe4c4" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0001} />
+      <spotLight position={[3, 5, 3]} angle={0.4} penumbra={1} intensity={60} color="#ffe4c4" castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0001} />
       <Environment resolution={256} frames={1}>
         <Lightformer form="rect" intensity={3} color="#fff2e0" position={[0, 4, 2]} rotation-x={Math.PI / 2} scale={[6, 3, 1]} />
         <Lightformer form="rect" intensity={1.6} color="#ffd9b0" position={[-4, 1.5, 1]} rotation-y={Math.PI / 2} scale={[4, 2, 1]} />

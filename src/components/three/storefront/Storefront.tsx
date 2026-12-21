@@ -204,12 +204,10 @@ function Interior() {
   const pendant = useLit({ color: "#f3e2c4", emissive: "#ffcf8f", peak: 4, cue: LIGHT_CUES.interior + 0.3 });
   const l1 = useRef<THREE.PointLight>(null);
   const l2 = useRef<THREE.PointLight>(null);
-  const l3 = useRef<THREE.PointLight>(null);
   useFrame(() => {
     const v = lightLevel(LIGHT_CUES.interior, 1.2);
-    if (l1.current) l1.current.intensity = 18 * v;
-    if (l2.current) l2.current.intensity = 14 * v;
-    if (l3.current) l3.current.intensity = 12 * v;
+    if (l1.current) l1.current.intensity = 24 * v;
+    if (l2.current) l2.current.intensity = 16 * v;
   });
 
   const dots: [number, number, number][] = [];
@@ -269,8 +267,7 @@ function Interior() {
       <MiniSofa position={[-1.6, 6.14, -3.5]} color="#e3d7c5" />
       <MiniSofa position={[1.8, 6.14, -4.0]} rotation={-0.25} color="#6e4a39" />
       <pointLight ref={l1} position={[-1.5, 5, -2.5]} color="#ffcf9a" distance={12} decay={2} />
-      <pointLight ref={l2} position={[2, 5, -5]} color="#ffd8a8" distance={12} decay={2} />
-      <pointLight ref={l3} position={[0, 7.9, -3.5]} color="#ffd8a8" distance={10} decay={2} />
+      <pointLight ref={l2} position={[0.5, 7.9, -4]} color="#ffd8a8" distance={12} decay={2} />
     </group>
   );
 }
@@ -353,14 +350,14 @@ function Canopy() {
   const face = useLit({ color: "#f7f1e8", emissive: "#fff6e8", peak: 2.6, cue: LIGHT_CUES.canopy + 0.35, flicker: true, toneMapped: false });
   const lamps = useLit({ color: "#fff", emissive: "#ffe6c2", peak: 10, cue: LIGHT_CUES.canopy, toneMapped: false });
   const spots = useRef<(THREE.SpotLight | null)[]>([]);
-  const targets = useMemo(() => [-3.2, -0.3, 2.6].map((x) => {
+  const targets = useMemo(() => [-2.4, 1.8].map((x) => {
     const o = new THREE.Object3D();
     o.position.set(x, 2.6, 0.4);
     return o;
   }), []);
   useFrame(() => {
     const v = lightLevel(LIGHT_CUES.canopy, 0.6);
-    spots.current.forEach((s) => s && (s.intensity = 60 * v));
+    spots.current.forEach((s) => s && (s.intensity = 80 * v));
   });
 
   return (
@@ -389,14 +386,11 @@ function Canopy() {
             }}
             position={[t.position.x, 8.3, 0.55]}
             target={t}
-            angle={0.55}
-            penumbra={0.85}
+            angle={0.75}
+            penumbra={0.9}
             color="#ffd9a6"
             distance={14}
             decay={2}
-            castShadow={i === 1}
-            shadow-mapSize={[1024, 1024]}
-            shadow-bias={-0.0005}
           />
         </group>
       ))}
@@ -445,7 +439,7 @@ function UpperFacade() {
   const washes = useRef<(THREE.SpotLight | null)[]>([]);
   const washTargets = useMemo(
     () =>
-      [-3.6, -1.2, 1.2, 3.6].map((x) => {
+      [-2.4, 2.4].map((x) => {
         const o = new THREE.Object3D();
         o.position.set(x, 11, 0);
         return o;
@@ -454,7 +448,7 @@ function UpperFacade() {
   );
   useFrame(() => {
     const v = lightLevel(LIGHT_CUES.cornice, 0.8);
-    washes.current.forEach((s) => s && (s.intensity = 40 * v));
+    washes.current.forEach((s) => s && (s.intensity = 70 * v));
   });
 
   return (
@@ -518,8 +512,8 @@ function UpperFacade() {
             }}
             position={[t.position.x, 16.5, 0.8]}
             target={t}
-            angle={0.42}
-            penumbra={0.9}
+            angle={0.62}
+            penumbra={1}
             color="#ffd29b"
             distance={10}
             decay={2}

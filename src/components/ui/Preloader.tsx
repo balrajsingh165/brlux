@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { app, useApp } from "@/lib/store";
 
-const MIN_MS = 1800;
+const MIN_MS = 1100;
 const MAX_MS = 9000; // never trap people behind the loader if WebGL is slow or unavailable
 
 /**

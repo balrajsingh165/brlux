@@ -14,6 +14,7 @@ type SiteInfo = {
   hours: string;
   instagram: string;
   mapsUrl: string;
+  demoWatermark: boolean;
 };
 
 export const site: SiteInfo = {
@@ -31,6 +32,8 @@ export const site: SiteInfo = {
   hours: "", // e.g. "Open every day, 10:30 am to 9:00 pm"
   instagram: "", // full URL
   mapsUrl: "https://www.google.com/maps/search/?api=1&query=BR+Luxe+Furniture",
+  // Set to false to remove the slanted "DEMO" overlay before launch.
+  demoWatermark: true,
 };
 
 export type Collection = {

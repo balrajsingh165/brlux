@@ -3,13 +3,14 @@
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import { finishes, site, woods } from "@/content/site";
-import { useInView, useLowPower } from "@/lib/hooks";
+import { useInView, useLowPower, useMountWhenNear } from "@/lib/hooks";
 
 const SofaScene = dynamic(() => import("@/components/three/atelier/SofaScene"), { ssr: false });
 
 export function Atelier() {
   const stage = useRef<HTMLDivElement>(null);
   const inView = useInView(stage);
+  const mount = useMountWhenNear(stage);
   const low = useLowPower();
   const [finish, setFinish] = useState(finishes[1]);
   const [wood, setWood] = useState(woods[0]);
@@ -38,7 +39,7 @@ export function Atelier() {
             role="img"
             aria-label={`3D sofa in ${finish.name} with ${wood.name} trim`}
           >
-            <SofaScene finish={finish} wood={wood} active={inView} interactive={!low} />
+            {mount && <SofaScene finish={finish} wood={wood} active={inView} interactive={!low} />}
           </div>
         </div>
 

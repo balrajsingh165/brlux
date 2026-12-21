@@ -77,8 +77,8 @@ function Ground({ low }: { low: boolean }) {
             roughnessMap={roughness}
             roughness={0.85}
             metalness={0.05}
-            blur={[400, 120]}
-            resolution={512}
+            blur={[240, 80]}
+            resolution={256}
             mixBlur={1.2}
             mixStrength={1.6}
             mixContrast={1}
@@ -102,10 +102,16 @@ function Ground({ low }: { low: boolean }) {
   );
 }
 
-/** Lets the preloader know the scene (fonts included) is on screen. */
+/**
+ * Lets the preloader know the scene (fonts included) is on screen.
+ * Also freezes the shadow map: nothing in the street moves, so shadows are drawn once
+ * instead of re-rendering every caster every frame.
+ */
 function Ready() {
   const gl = useThree((s) => s.gl);
   useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
     let id = requestAnimationFrame(() => {
       id = requestAnimationFrame(() => app.set({ heroReady: true }));
     });
@@ -118,7 +124,7 @@ export default function StorefrontScene({ active, low, reduced }: { active: bool
   return (
     <Canvas
       shadows={!low}
-      dpr={low ? [1, 1.25] : [1, 1.75]}
+      dpr={low ? [1, 1.25] : [1, 1.5]}
       frameloop={active ? "always" : "never"}
       camera={{ fov: 38, near: 0.1, far: 400, position: [0.6, 3, 27] }}
       gl={{ antialias: false, powerPreference: "high-performance" }}
@@ -136,7 +142,7 @@ export default function StorefrontScene({ active, low, reduced }: { active: bool
         intensity={0.7}
         color="#b9c6ff"
         castShadow={!low}
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-16}
         shadow-camera-right={16}
         shadow-camera-top={20}
@@ -162,7 +168,7 @@ export default function StorefrontScene({ active, low, reduced }: { active: bool
       <CameraRig reduced={reduced} />
 
       {!low && (
-        <EffectComposer multisampling={4}>
+        <EffectComposer multisampling={0}>
           <Bloom mipmapBlur luminanceThreshold={0.95} luminanceSmoothing={0.2} intensity={0.85} radius={0.72} />
           <Vignette offset={0.28} darkness={0.72} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />

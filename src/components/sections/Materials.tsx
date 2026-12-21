@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useRef } from "react";
 import { materials } from "@/content/site";
-import { useInView } from "@/lib/hooks";
+import { useInView, useMountWhenNear } from "@/lib/hooks";
 
 const MaterialsScene = dynamic(() => import("@/components/three/materials/MaterialsScene"), { ssr: false });
 
@@ -11,11 +11,12 @@ export function Materials() {
   const root = useRef<HTMLElement>(null);
   const slots = useRef<(HTMLElement | null)[]>([]);
   const inView = useInView(root);
+  const mount = useMountWhenNear(root);
 
   return (
     <section ref={root} className="relative bg-espresso px-6 py-28 md:px-12 md:py-40">
       <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true">
-        <MaterialsScene slots={slots} active={inView} eventSource={root} />
+        {mount && <MaterialsScene slots={slots} active={inView} eventSource={root} />}
       </div>
 
       <div className="relative mb-16 grid gap-6 md:grid-cols-2 md:items-end">

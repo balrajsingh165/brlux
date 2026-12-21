@@ -2,6 +2,8 @@ import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { Preloader } from "@/components/ui/Preloader";
 import { Nav } from "@/components/ui/Nav";
 import { Cursor } from "@/components/ui/Cursor";
+import { Watermark } from "@/components/ui/Watermark";
+import { site } from "@/content/site";
 import { Hero } from "@/components/sections/Hero";
 import { Statement } from "@/components/sections/Statement";
 import { Collections } from "@/components/sections/Collections";
@@ -28,6 +30,7 @@ export default function Home() {
       <Footer />
       <Cursor />
       <div className="grain" aria-hidden="true" />
+      {site.demoWatermark && <Watermark />}
     </SmoothScroll>
   );
 }

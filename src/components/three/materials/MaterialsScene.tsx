@@ -64,7 +64,7 @@ function Samples({ slots }: { slots: Slots }) {
           onPointerOver={() => (hover.current = i)}
           onPointerOut={() => hover.current === i && (hover.current = null)}
         >
-          {i === 1 ? <torusKnotGeometry args={[0.62, 0.22, 220, 32, 2, 3]} /> : i === 2 ? <capsuleGeometry args={[0.55, 0.6, 12, 48]} /> : <sphereGeometry args={[1, 96, 96]} />}
+          {i === 1 ? <torusKnotGeometry args={[0.62, 0.22, 160, 24, 2, 3]} /> : i === 2 ? <capsuleGeometry args={[0.55, 0.6, 12, 48]} /> : <sphereGeometry args={[1, 64, 48]} />}
         </mesh>
       ))}
     </>
@@ -76,7 +76,7 @@ export default function MaterialsScene({ slots, active, eventSource }: { slots: 
     <Canvas
       eventSource={eventSource as RefObject<HTMLElement>}
       eventPrefix="client"
-      dpr={[1, 1.75]} frameloop={active ? "always" : "never"} camera={{ position: [0, 0, 10], fov: 30 }} gl={{ antialias: true, alpha: true }}>
+      dpr={[1, 1.5]} frameloop={active ? "always" : "never"} camera={{ position: [0, 0, 10], fov: 30 }} gl={{ antialias: true, alpha: true }}>
       <ambientLight intensity={0.2} />
       <directionalLight position={[4, 6, 6]} intensity={2.2} color="#fff1dc" />
       <Environment resolution={256} frames={1}>

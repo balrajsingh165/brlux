@@ -7,7 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { gallery } from "@/content/site";
 import { scroll } from "@/lib/store";
-import { useInView } from "@/lib/hooks";
+import { useInView, useMountWhenNear } from "@/lib/hooks";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -17,6 +17,7 @@ export function Gallery() {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const inView = useInView(stage);
+  const mount = useMountWhenNear(root);
   const [active, setActive] = useState(0);
 
   useGSAP(
@@ -50,7 +51,7 @@ export function Gallery() {
     <section ref={root} id="gallery" className="relative h-[340vh] bg-espresso">
       <div ref={stage} className="sticky top-0 flex h-svh flex-col justify-between overflow-hidden px-6 py-24 md:px-12">
         <div className="absolute inset-0" aria-hidden="true">
-          <GalleryScene active={inView} onActive={setActive} />
+          {mount && <GalleryScene active={inView} onActive={setActive} />}
         </div>
 
         <div className="relative flex items-start justify-between gap-6">
