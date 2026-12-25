@@ -9,7 +9,7 @@ The site is deliberately heavy, so every addition must pay its way. The owner ha
 
 ## The loading contract
 
-1. The **preloader** (`Preloader.tsx`) waits for `app.ready` (the hero shader's textures are loaded) **and** `preloadSite()` (`src/lib/preload.ts`), which decodes every photo in `photos` (`site.ts`) and waits for fonts. It shows for at least 1.6 s (`MIN_MS`) and times out after 12 s (`MAX_MS`).
+1. The **preloader** (`Preloader.tsx`) waits for `app.ready` (the 3D showroom's models, textures and HDRI are loaded and its shaders compiled) **and** `preloadSite()` (`src/lib/preload.ts`), which decodes every photo in `photos` (`site.ts`) and waits for fonts. It shows for at least 1.6 s (`MIN_MS`) and times out after 12 s (`MAX_MS`).
 2. A new image means adding it to `photos` in `site.ts`, so that it is decoded before the reveal.
 3. There is one canvas (the hero). Any new canvas should mount through `useMountWhenNear(ref)` after `introDone` and render only while in view (`frameloop`).
 

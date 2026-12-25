@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# raw Poly Haven downloads (compressed copies live in public/3d)
+/assets/3d-source/

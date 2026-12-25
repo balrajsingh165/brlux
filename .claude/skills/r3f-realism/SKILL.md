@@ -1,6 +1,6 @@
 ---
 name: r3f-realism
-description: How this repo uses React Three Fiber for photo-real effects — the full-screen hero image shader (arch mask, camera push through the storefront glass, dissolve to the interior), scroll wiring, texture handling and performance rules. Use when adding or changing any 3D or WebGL in src/components/three.
+description: How this repo builds the photoreal 3D showroom hero with React Three Fiber — Poly Haven GLB furniture, HDRI and sun lighting, soft and baked shadows, N8AO post, scroll camera and the growing-window clip — plus wiring and performance rules. Use when adding or changing any 3D or WebGL in src/components/three.
 ---
 
 # Realistic WebGL with R3F in this repo
@@ -8,24 +8,34 @@ description: How this repo uses React Three Fiber for photo-real effects — the
 Stack: `three`, `@react-three/fiber` 9, `@react-three/drei` 10, `gsap` (ScrollTrigger), `lenis`.
 Next.js 16 App Router with `cacheComponents` on.
 
-Realism here comes from **real photographs treated like film**, not from modelled geometry. The old
-procedural storefront and furniture models were removed in the redesign. Prefer photo-based effects;
-build geometry only when a photo can't do the job.
+Realism comes from **real assets and real light**: CC0 Poly Haven furniture models (scanned-quality PBR),
+a real interior HDRI, daylight through a window with soft shadows, baked contact shadows and ambient occlusion.
 
-## The hero (`src/components/three/hero/HeroScene.tsx`)
+## The hero (`src/components/three/hero/ShowroomScene.tsx`)
 
-- An orthographic canvas with one full-screen plane and a fragment shader. Two textures:
-  `storefront.webp` (uTex0) and `showroom-floor.webp` (uTex1), with their pixel sizes in `uImg0/uImg1`.
-- `uP` is hero scroll progress (0..1). `Hero.tsx`'s ScrollTrigger writes `heroState.p` and
-  `heroState.vel` (`src/lib/store.ts`), and `useFrame` damps them into uniforms.
-- Timeline inside the shader: the arch expands (0–0.34), the camera zooms to the glass focus
-  (0.585, 0.63) (0.2–0.6), the noise dissolve and exposure flash (0.5–0.62), then the interior settles (0.5–1).
-- The picture is cover-fitted to the **arch box**, not the screen, so the whole building fits the arch.
-- Film treatment: slight barrel lens, chromatic aberration scaled by scroll velocity, warm grade
-  (mix 0.35), mild S-curve, vignette, grain 0.03 and mouse parallax. Keep these subtle: the source photos
-  are 1280 px at most, and heavy effects expose that.
-- `uIntro` runs for 1.9 s from `app.introStartedAt` (set when the preloader exits).
-- Once both textures load, it calls `app.set({ ready: true })`. The preloader waits for that.
+- Hero.tsx clips the canvas to an arched window (CSS `clip-path: inset(... round ...)`). Over the first
+  32% of the hero scroll the window grows to full screen and pushes the tagline aside (the reference
+  site's "image between two words" move). The camera keeps moving through the room until the end.
+- Room: 9 × 8.5 m, 3.2 m ceiling. Herringbone floor, warm plaster, a walnut slat wall behind the sofa,
+  a framed showroom photo on the left wall, and a window in the right wall built from wall boxes so the
+  sun throws its shape.
+- Models: `public/3d/models/*.glb` (meshopt + WebP, 1k textures, about 2.6 MB in total). All are in metres,
+  origin on the floor. Placement is in `Furniture()`; `face(x, z)` turns a chair toward the table.
+- Light: `<Environment files="/3d/hdri/hotel_room_1k.hdr">` at 0.42, a shadow-casting sun, a warm pendant
+  point light and two spots (`Spot` adds its target to the scene, or it won't aim).
+- Shadows: PCF soft sun shadows + drei `SoftShadows` (desktop) + `AccumulativeShadows` baked once for
+  contact shadows under the furniture.
+- Post: N8AO → Bloom (threshold 1, so only the window and bulb glow) → ACES → Vignette → light Noise.
+  The renderer's own tone mapping is off; the composer does it.
+- Camera: two CatmullRom curves (`camPos`, `camLook`) sampled by eased scroll progress, a short dolly-in
+  during the intro and mouse parallax. The FOV widens on portrait screens to hold the horizontal view.
+- `Ready` runs `gl.compileAsync` and then sets `app.ready`, which the preloader waits for.
+
+## Adding a model
+
+1. Download a Poly Haven glTF (1k) into `assets/3d-source/models/<id>/` (git-ignored).
+2. `npx gltf-transform optimize <in>.gltf public/3d/models/<id>.glb --compress meshopt --texture-compress webp --texture-size 1024`
+3. Add `<Piece id="<id>" ... />` and its `useGLTF.preload` line.
 
 ## Wiring rules
 
@@ -38,12 +48,11 @@ build geometry only when a photo can't do the job.
 
 ## Textures
 
-- Load with drei `useTexture`. Set `colorSpace = SRGBColorSpace`, `minFilter = LinearFilter`, and no mipmaps for
-  full-screen photos.
+- Room surfaces use Poly Haven texture sets converted to WebP in `public/3d/textures/<id>_{color,normal,rough}.webp` (`useSurface`).
 - Any new photo a shader uses must also be listed in `photos` in `site.ts`, so that `preloadSite()` decodes it.
 
 ## Performance
 
-- DPR `[1, 1.75]`, `antialias: false` (a full-screen quad doesn't need it).
+- DPR `[1, 1.6]` (`[1, 1.25]` when `useLowPower()`), `antialias: false` (N8AO + grain hide aliasing). Low power drops SoftShadows and halves AO.
 - One full-screen shader per viewport. DOM sections handle their own effects with CSS and GSAP.
 - Decorative canvases get `aria-hidden`. Put the meaning in real text next to the canvas.

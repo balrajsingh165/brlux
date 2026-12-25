@@ -25,7 +25,7 @@ gl_FragColor = vec4(uColor, (1.0 - rim) * fall * uIntensity);
 
 **Dust motes.** `Points` with a per-point random seed attribute, drifted in the vertex shader (`sin(uTime * speed + seed)`). Size is attenuated by depth. Additive and only visible inside light cones, so multiply by a cone mask or keep them inside the beam volume.
 
-**Hero image shader** (`three/hero/HeroScene.tsx`) takes the uniforms `uTex0/uTex1`, `uImg0/uImg1` (texture pixel sizes), `uRes`, `uP` (scroll progress), `uIntro`, `uTime`, `uVel`, `uMouse` and `uDpr`. Its pieces are reusable:
+**Former hero image shader** (removed; in git history at commit 27d8258, `three/hero/HeroScene.tsx`) took the uniforms `uTex0/uTex1`, `uImg0/uImg1` (texture pixel sizes), `uRes`, `uP` (scroll progress), `uIntro`, `uTime`, `uVel`, `uMouse` and `uDpr`. Its pieces are worth reusing:
 - *Arch SDF:* a box with a circular top. `smoothstep` over about 1.5 px gives an anti-aliased edge.
 - *Cover fit:* compare the box aspect with the image aspect and scale UVs around a focus point, so a zoom stays centred on the glass.
 - *Dissolve:* value noise plus a gradient threshold, `smoothstep(t - 0.08, t + 0.08, n)`, with a short exposure flash at the seam.
