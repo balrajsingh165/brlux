@@ -1,11 +1,13 @@
 ---
 name: procedural-furniture
-description: Building furniture and decor procedurally from primitives in this repo (SofaModel, BedModel, CoffeeTableModel, rugs, lamps, plants, frames) — proportions, material recipes, real-world dimensions and instancing. Use when adding or changing any piece in src/components/three/furniture or the showroom interior.
+description: Building furniture and decor procedurally from primitives in this repo (SofaModel, BedModel, CoffeeTableModel, rugs, lamps, plants, frames) — proportions, material recipes, real-world dimensions and instancing. Reference only: no procedural furniture ships today (the redesign uses real photos). Use if a future 3D scene needs modelled pieces.
 ---
 
 # Procedural furniture
 
-There are no GLTF downloads. Every piece is built from `RoundedBox`, cylinders, lathe and extrude geometry in `src/components/three/furniture/models.tsx`, with materials from the same file (`upholstery`, `woodMaterial`, `brassMaterial`, `marbleMaterial`).
+> **Status:** the redesign removed `furniture/models.tsx` and the 3D showroom; the site now uses real photographs. If you rebuild modelled pieces, restore the file from git history (before commit 27d8258) and follow the recipes below.
+
+There are no GLTF downloads. Every piece was built from `RoundedBox`, cylinders, lathe and extrude geometry in `src/components/three/furniture/models.tsx`, with materials from the same file (`upholstery`, `woodMaterial`, `brassMaterial`, `marbleMaterial`).
 
 ## Scale: 1 unit = 1 metre
 

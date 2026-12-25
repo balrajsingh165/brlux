@@ -9,7 +9,7 @@ Two libraries, with clear jobs:
 
 | Use | Library | Why |
 |---|---|---|
-| Long scrubbed timelines tied to a pinned section (Hero, Gallery, Statement) | **GSAP ScrollTrigger** via `useGSAP` | Exact progress positions, labels, scrub smoothing |
+| Long scrubbed timelines tied to a pinned section (Hero, Manifesto, Rooms horizontal scroll) | **GSAP ScrollTrigger** via `useGSAP` | Exact progress positions, labels, scrub smoothing |
 | Component physics: tilt, hover, springs, mount/unmount, layout | **motion/react** | Springs feel physical; `AnimatePresence` handles exit |
 | Text splitting | GSAP `SplitText` (free since 3.13) | Masked line/word reveals |
 
@@ -20,7 +20,7 @@ Never animate the same property of the same element with both. When GSAP needs a
 - Lenis is created in `SmoothScroll.tsx`, driven by `gsap.ticker`, and exposed as `window.__lenis`.
 - ScrollTrigger reads Lenis' scroll through `lenis.on("scroll", ScrollTrigger.update)`. Don't add a second scroller proxy.
 - Scrollable overlays (chat, menus) need `data-lenis-prevent`.
-- Programmatic scroll goes through `lenis.scrollTo`, as in `src/lib/tour.ts`, never `window.scrollTo`.
+- Programmatic scroll goes through `lenis.scrollTo`, as in the nav links, never `window.scrollTo`.
 
 ## Feel
 

@@ -14,14 +14,14 @@ imported sofas, beds, dining sets, centre tables, mattresses and office chairs.
 | Token | Hex | Use |
 |---|---|---|
 | `espresso` | `#1c120e` | Page base, the facade after dusk |
-| `mahogany` / `mahogany-deep` | `#4a2520` / `#2d1814` | Facade surfaces, Atelier and footer |
+| `mahogany` / `mahogany-deep` | `#4a2520` / `#2d1814` | Rooms section, Visit and deep panels |
 | `brass` / `brass-soft` | `#c29a5b` / `#d9bd8a` | The only accent: primary CTA, focus ring, eyebrows |
-| `linen` | `#ede6db` | Text on dark, and the light sections (Collections, Visit) |
+| `linen` | `#ede6db` | Text on dark |
 | `ink` | `#2a1c17` | Text on linen |
 | `cognac` | `#9a5b34` | Rare secondary accent on linen |
 | `stone` | `#9c8f80` | Muted labels on dark |
 
-Sections alternate between dark (espresso/mahogany) and linen. Keep brass for one thing per viewport.
+The redesign is dark editorial throughout: espresso and mahogany sections, linen type, full-bleed photos. Keep brass for one thing per viewport.
 
 ## Type
 
@@ -29,7 +29,7 @@ Sections alternate between dark (espresso/mahogany) and linen. Keep brass for on
   `public/fonts/bodoni-moda-latin-{600,700}-normal.woff` (troika needs woff, not woff2).
 - Body: **Instrument Sans**.
 - No ALL-CAPS labels in the UI (the 3D signage is the exception because the real sign is caps).
-- Headlines are sentence case. Italic is used only in the hero's second line.
+- Headlines are sentence case. Italic brass is the accent for a second line or key phrase ("timeless comfort.", "to touch."), and is used at most once per heading.
 
 ## Copy voice
 
@@ -51,4 +51,4 @@ rather than adding a placeholder.
 Do not caption renders as "photographed in our showroom".
 
 To add a photo, convert it to WebP (max 2000px wide, q≈84) with the project's sharp, keep the
-original in `assets/source-photos/`, and register it in `site.ts` (`gallery` or `collections`).
+original in `assets/source-photos/`, and register it in `site.ts` (`IMG`/`photos`, then `pieces`, `rooms` or `materials`).

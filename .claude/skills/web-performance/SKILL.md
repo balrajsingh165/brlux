@@ -9,9 +9,9 @@ The site is deliberately heavy, so every addition must pay its way. The owner ha
 
 ## The loading contract
 
-1. The **preloader** (`Preloader.tsx`) waits for `heroReady` (the hero scene is built and `gl.compileAsync` is done) **and** `preloadSite()` (`src/lib/preload.ts`). The latter decodes every image, waits for fonts, imports the other scene modules and pre-generates procedural textures. It times out after 15 s (`MAX_MS`).
-2. Anything the first scroll reveals must be warmed in `preloadSite()`. A new image means adding it to the list there, and a new texture generator means calling it there between `yieldToMain()` steps.
-3. Canvases below the hero mount through `useMountWhenNear(ref)`, only after `introDone`, in idle time, and render only while in view (`frameloop`).
+1. The **preloader** (`Preloader.tsx`) waits for `app.ready` (the hero shader's textures are loaded) **and** `preloadSite()` (`src/lib/preload.ts`), which decodes every photo in `photos` (`site.ts`) and waits for fonts. It shows for at least 1.6 s (`MIN_MS`) and times out after 12 s (`MAX_MS`).
+2. A new image means adding it to `photos` in `site.ts`, so that it is decoded before the reveal.
+3. There is one canvas (the hero). Any new canvas should mount through `useMountWhenNear(ref)` after `introDone` and render only while in view (`frameloop`).
 
 ## Budgets
 
@@ -34,8 +34,7 @@ The site is deliberately heavy, so every addition must pay its way. The owner ha
 
 ## Textures
 
-- Procedural textures are generated once and memoised in `textures.ts` (`memo` cache). Seeded, so they're stable across reloads.
-- Set `anisotropy` to 4–8 on floor and wood textures only.
+- Full-screen photo textures: `LinearFilter`, `generateMipmaps = false`.
 - Use `colorSpace = SRGBColorSpace` for colour maps only, never for bump, roughness or normal maps.
 
 ## Measure, don't guess

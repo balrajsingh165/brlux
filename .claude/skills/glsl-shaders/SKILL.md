@@ -1,6 +1,6 @@
 ---
 name: glsl-shaders
-description: Writing custom GLSL for this repo's R3F scenes — shaderMaterial setup, onBeforeCompile patches to standard materials, volumetric light cones, dust motes, gallery ribbon uniforms and performance budgets. Use when a look can't be reached with stock three.js materials.
+description: Writing custom GLSL for this repo — the hero image shader (SDF arch mask, cover-fit UVs, noise dissolve, lens and film effects), shaderMaterial setup, onBeforeCompile patches and performance budgets. Use when a look can't be reached with stock three.js materials.
 ---
 
 # Custom shaders in BR Luxe
@@ -25,7 +25,12 @@ gl_FragColor = vec4(uColor, (1.0 - rim) * fall * uIntensity);
 
 **Dust motes.** `Points` with a per-point random seed attribute, drifted in the vertex shader (`sin(uTime * speed + seed)`). Size is attenuated by depth. Additive and only visible inside light cones, so multiply by a cone mask or keep them inside the beam volume.
 
-**Gallery ribbon** (`GalleryScene.tsx`) takes the uniforms `uCurve` (bend), `uVel` (scroll velocity → skew), `uFocus` and `uReveal`. Keep new uniforms in that naming style.
+**Hero image shader** (`three/hero/HeroScene.tsx`) takes the uniforms `uTex0/uTex1`, `uImg0/uImg1` (texture pixel sizes), `uRes`, `uP` (scroll progress), `uIntro`, `uTime`, `uVel`, `uMouse` and `uDpr`. Its pieces are reusable:
+- *Arch SDF:* a box with a circular top. `smoothstep` over about 1.5 px gives an anti-aliased edge.
+- *Cover fit:* compare the box aspect with the image aspect and scale UVs around a focus point, so a zoom stays centred on the glass.
+- *Dissolve:* value noise plus a gradient threshold, `smoothstep(t - 0.08, t + 0.08, n)`, with a short exposure flash at the seam.
+- *Film:* barrel distortion, RGB split scaled by `uVel`, warm grade, vignette and hash grain driven by `uTime`.
+Keep new uniforms in the `uName` style.
 
 ## Rules
 
@@ -34,4 +39,4 @@ gl_FragColor = vec4(uColor, (1.0 - rim) * fall * uIntensity);
 - Update time uniforms in `useFrame` through a ref, never with React state.
 - No `discard` in large transparent surfaces, because it breaks early-z on mobile GPUs.
 - Budget: ≤ 2 custom transparent layers overlapping any pixel, ≤ 2,000 particles in the hero. Check `gl.info.render.calls` stays under ~250 in the hero.
-- Precompile: the hero calls `gl.compileAsync(scene, camera)` before `heroReady`. New materials must be in the scene graph at that point (mount them hidden, not later) or they'll hitch on first view.
+- The preloader waits for `app.ready`, which the hero sets once its textures are loaded. Anything that must not hitch on first view belongs in the scene before that point.
