@@ -328,3 +328,75 @@ function buildGlow() {
   g.fillRect(0, 0, 128, 128);
   return tex(c);
 }
+
+/** Hand-knotted style rug: border bands, a medallion field and wool noise. */
+export function makeRugTexture(seed = 3, field = "#b9a68c", border = "#5b3a2c", accent = "#c29a5b") {
+  return memo(`rug-${seed}-${field}`, () => buildRug(seed, field, border, accent));
+}
+
+function buildRug(seed: number, field: string, border: string, accent: string) {
+  const W = 512,
+    H = 384;
+  const [c, g] = canvas(W, H);
+  const r = rng(seed);
+  g.fillStyle = border;
+  g.fillRect(0, 0, W, H);
+  // nested bands
+  const bands: [number, string][] = [
+    [18, accent],
+    [26, border],
+    [44, field],
+  ];
+  for (const [inset, col] of bands) {
+    g.fillStyle = col;
+    g.fillRect(inset, inset, W - inset * 2, H - inset * 2);
+  }
+  // small repeating diamonds in the border
+  g.fillStyle = accent;
+  for (let x = 30; x < W - 20; x += 16) {
+    for (const y of [8, H - 12]) {
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + 4, y + 4);
+      g.lineTo(x, y + 8);
+      g.lineTo(x - 4, y + 4);
+      g.fill();
+    }
+  }
+  // central medallion + corner arcs, drawn faintly
+  g.strokeStyle = "rgba(60,35,25,0.35)";
+  g.lineWidth = 3;
+  g.beginPath();
+  g.ellipse(W / 2, H / 2, 90, 64, 0, 0, Math.PI * 2);
+  g.stroke();
+  g.beginPath();
+  g.ellipse(W / 2, H / 2, 48, 32, 0, 0, Math.PI * 2);
+  g.stroke();
+  for (const [cx, cy] of [
+    [44, 44],
+    [W - 44, 44],
+    [44, H - 44],
+    [W - 44, H - 44],
+  ])
+  {
+    g.beginPath();
+    g.arc(cx, cy, 60, 0, Math.PI * 2);
+    g.stroke();
+  }
+  // wool: per-pixel noise and an abrash (colour drift) along the length
+  const n = valueNoise(seed + 11);
+  const img = g.getImageData(0, 0, W, H);
+  const d = img.data;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      const k = 0.88 + fbm(n, x / 90, y / 40, 3) * 0.18 + (r() - 0.5) * 0.08;
+      d[i] *= k;
+      d[i + 1] *= k;
+      d[i + 2] *= k;
+    }
+  g.putImageData(img, 0, 0);
+  const t = tex(c);
+  t.anisotropy = 4;
+  return t;
+}

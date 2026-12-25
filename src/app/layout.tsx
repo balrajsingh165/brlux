@@ -17,7 +17,10 @@ const instrument = Instrument_Sans({
   display: "swap",
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+
 export const metadata: Metadata = {
+  ...(siteUrl && { metadataBase: new URL(siteUrl) }),
   title: `${site.name} | ${site.tagline}`,
   description: site.description,
   openGraph: {
@@ -32,10 +35,28 @@ export const viewport: Viewport = {
   themeColor: "#1c120e",
 };
 
+/** FurnitureStore structured data, built only from fields the owner has filled in. */
+const jsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "FurnitureStore",
+  name: site.name,
+  slogan: site.tagline,
+  description: site.description,
+  image: "/images/storefront.webp",
+  ...(siteUrl && { url: siteUrl }),
+  ...(site.phone && { telephone: site.phone }),
+  ...(site.email && { email: site.email }),
+  ...(site.address && { address: { "@type": "PostalAddress", streetAddress: site.address } }),
+  ...(site.instagram && { sameAs: [site.instagram] }),
+}).replace(/</g, "\\u003c");
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${bodoni.variable} ${instrument.variable}`}>
-      <body>{children}</body>
+      <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+        {children}
+      </body>
     </html>
   );
 }

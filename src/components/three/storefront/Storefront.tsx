@@ -7,6 +7,7 @@ import { RoundedBox, Text } from "@react-three/drei";
 import { makeGraniteTexture, makeJaliTextures, makeGlowTexture } from "../textures";
 import { LIGHT_CUES, lightLevel } from "./lights";
 import { ShowroomPieces } from "./ShowroomPieces";
+import { Decor } from "./Decor";
 
 const FONT = "/fonts/bodoni-moda-latin-700-normal.woff";
 const FONT_SEMI = "/fonts/bodoni-moda-latin-600-normal.woff";
@@ -245,6 +246,7 @@ function Interior() {
       )}
       {/* ground floor: the browsable pieces */}
       <ShowroomPieces />
+      <Decor />
       {/* mezzanine (seen from the street) */}
       <MiniSofa position={[-1.6, 6.14, -3.5]} color="#e3d7c5" />
       <MiniSofa position={[1.8, 6.14, -4.0]} rotation={-0.25} color="#6e4a39" />
