@@ -123,6 +123,21 @@ export function Concierge() {
     }
   }
 
+  // "Ask the concierge" buttons elsewhere on the page
+  const sendRef = useRef(send);
+  useEffect(() => {
+    sendRef.current = send;
+  });
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const q = (e as CustomEvent<string>).detail;
+      setOpen(true);
+      if (q) setTimeout(() => sendRef.current(q), 350);
+    };
+    window.addEventListener("concierge:ask", onAsk);
+    return () => window.removeEventListener("concierge:ask", onAsk);
+  }, []);
+
   const spring = reduce ? { duration: 0 } : { type: "spring" as const, stiffness: 260, damping: 26 };
 
   return (

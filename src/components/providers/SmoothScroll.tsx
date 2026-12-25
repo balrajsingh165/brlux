@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { app, scroll } from "@/lib/store";
+import { app, pointer } from "@/lib/store";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -33,8 +33,8 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     gsap.ticker.lagSmoothing(0);
 
     const onPointer = (e: PointerEvent) => {
-      scroll.pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-      scroll.pointer.y = -((e.clientY / window.innerHeight) * 2 - 1);
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -((e.clientY / window.innerHeight) * 2 - 1);
     };
     window.addEventListener("pointermove", onPointer, { passive: true });
 

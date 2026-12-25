@@ -3,26 +3,19 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Two kinds of shared state:
- *  - `scroll`: written every frame by ScrollTrigger, read inside useFrame.
- *    It is a plain mutable object so writing it never re-renders React.
- *  - `app`: rare UI events (scene ready, intro finished) that React must see.
+ * `pointer` is written on every pointermove and read inside animation frames, so it is a plain
+ * mutable object. `app` holds the rare events React must see.
  */
-export const scroll = {
-  hero: 0, // 0..1 progress through the hero pin
-  gallery: 0, // 0..1 progress through the gallery pin
-  galleryVelocity: 0,
-  pointer: { x: 0, y: 0 }, // normalised -1..1, damped by consumers
-};
+export const pointer = { x: 0, y: 0 }; // normalised -1..1
 
 type AppState = {
-  heroReady: boolean; // the storefront scene has finished loading
+  ready: boolean; // the hero textures are on the GPU
   introDone: boolean; // the preloader has left the screen
-  introStartedAt: number | null; // performance.now() when lights start turning on
-  piece: string | null; // showroom piece under the pointer (id from showroomPieces)
+  introStartedAt: number | null;
+  piece: string | null; // piece open in the detail view
 };
 
-let state: AppState = { heroReady: false, introDone: false, introStartedAt: null, piece: null };
+let state: AppState = { ready: false, introDone: false, introStartedAt: null, piece: null };
 const serverState: AppState = { ...state };
 const listeners = new Set<() => void>();
 
@@ -45,3 +38,11 @@ export function useApp<T>(select: (s: AppState) => T): T {
     () => select(serverState),
   );
 }
+
+/** Open the concierge chat with a question already sent. */
+export function askConcierge(question: string) {
+  window.dispatchEvent(new CustomEvent("concierge:ask", { detail: question }));
+}
+
+/** Hero scroll state, written by ScrollTrigger and read by the hero shader every frame. */
+export const heroState = { p: 0, vel: 0 };

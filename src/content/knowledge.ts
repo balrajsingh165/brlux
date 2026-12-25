@@ -1,4 +1,4 @@
-import { site, showroomPieces } from "./site";
+import { site, pieces } from "./site";
 
 /**
  * What the chat concierge knows. Mirrors the BR Luxe master document
@@ -43,7 +43,7 @@ BR Luxe Furniture is a furniture showroom selling imported sofas, beds, mattress
 - Rosso marble: use coasters, wipe acids (citrus, wine) immediately, reseal periodically.
 - Brass: dry-dust; a mild polish restores shine; lacquered brass needs only a damp cloth.
 - Walnut and oak: dust with a dry cloth, avoid standing water and heat sources.
-The website's 3D Atelier previews five upholstery finishes (cognac leather, ivory bouclé, emerald leather, terracotta velvet, mocha leather) and three wood trims (walnut, smoked oak, ebony). Which finish each real piece comes in should be confirmed at the showroom.
+Which finishes each piece comes in should be confirmed at the showroom.
 
 ## General furniture guide (industry rules of thumb, not BR Luxe specifications)
 Sizing a sofa: leave about 45 cm between sofa and coffee table and 75–90 cm for walkways. A coffee table works best at about two-thirds of the sofa's length. Seat depth of 50–55 cm sits upright; 60 cm or more suits lounging.
@@ -83,7 +83,7 @@ Style: warm, assured and brief — 2 to 5 short sentences, or a short list when 
 `.trim();
 
 export function buildSystemPrompt() {
-  const pieces = showroomPieces.map((p) => `- ${p.name}: ${p.note}`).join("\n");
-  return `${RULES}\n\n${KNOWLEDGE}\n\n## Pieces featured in the website's 3D walk-through\n${pieces}\n\n## Contact\n${contactBlock()}`;
+  const list = pieces.map((p) => `- ${p.name} (${p.category}; ${p.materials})${p.photo.render ? " [shown as a studio render]" : ""}: ${p.note}`).join("\n");
+  return `${RULES}\n\n${KNOWLEDGE}\n\n## Pieces shown on the website\n${list}\n\n## Contact\n${contactBlock()}`;
 }
 

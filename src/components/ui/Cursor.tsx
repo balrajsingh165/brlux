@@ -50,9 +50,9 @@ export function Cursor() {
       <div
         ref={ring}
         aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-[90] -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full border border-brass opacity-0 transition-colors duration-300 after:text-[5.5px] after:font-medium after:tracking-[0.12em] after:text-espresso after:content-[attr(data-label)] [&.is-label]:border-transparent [&.is-label]:bg-brass"
+        className="pointer-events-none fixed left-0 top-0 z-[150] -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full border border-brass opacity-0 transition-colors duration-300 after:text-[5.5px] after:font-medium after:tracking-[0.12em] after:text-espresso after:content-[attr(data-label)] [&.is-label]:border-transparent [&.is-label]:bg-brass"
       />
-      <div ref={dot} aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-[90] -ml-[3px] -mt-[3px] h-1.5 w-1.5 rounded-full bg-brass opacity-0" />
+      <div ref={dot} aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-[150] -ml-[3px] -mt-[3px] h-1.5 w-1.5 rounded-full bg-brass opacity-0" />
     </>
   );
 }
